@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<!-- saved from url=(0046)file:///C:/Users/hp/Downloads/index%20(1).html -->
+<html lang="id"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ekspedisi Bilangan - Gim Edukasi Ruang Murid</title>
+<style>
+  :root{
+    --navy:#0B3D4C;
+    --navy-deep:#072933;
+    --gold:#FFC145;
+    --coral:#FF6B5E;
+    --leaf:#3FA796;
+    --cream:#FFF8E9;
+    --ink:#123844;
+    --white:#ffffff;
+    --danger:#E4572E;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{
+    margin:0; padding:0; width:100%; height:100%;
+    background:var(--navy-deep);
+    font-family:"Trebuchet MS","Segoe UI",Verdana,Arial,sans-serif;
+    overflow:hidden;
+    touch-action:manipulation;
+  }
+  #stage-wrap{
+    width:100vw; height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    background:var(--navy-deep);
+  }
+  #game-frame{
+    position:relative;
+    width:min(100vw, 177.78vh);
+    height:min(100vh, 56.25vw);
+    background:var(--navy);
+    overflow:hidden;
+    box-shadow:0 0 60px rgba(0,0,0,.6);
+    border-radius:6px;
+  }
+  .page{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    opacity:0; transform:translateX(4%) scale(.98);
+    pointer-events:none;
+    transition:opacity .55s ease, transform .55s ease;
+    background-size:cover; background-position:center;
+    padding:3% 4%;
+    text-align:center;
+  }
+  .page.active{ opacity:1; transform:translateX(0) scale(1); pointer-events:auto; }
+  .page.leaving{ opacity:0; transform:translateX(-4%) scale(.98); }
+
+  .bg-dim::before{
+    content:""; position:absolute; inset:0;
+    background:linear-gradient(180deg, rgba(7,41,51,.55), rgba(7,41,51,.85));
+    z-index:0;
+  }
+  .page > *{ position:relative; z-index:1; }
+
+  h1,h2,h3{ margin:0 0 .4em 0; color:var(--cream); text-shadow:0 3px 0 rgba(0,0,0,.25); }
+  h1{ font-size:clamp(22px,4.2vw,42px); letter-spacing:.5px; }
+  h2{ font-size:clamp(18px,3vw,30px); }
+  p{ color:var(--cream); font-size:clamp(13px,1.7vw,19px); line-height:1.5; margin:.3em 0; }
+
+  .btn{
+    border:none; border-radius:999px; cursor:pointer;
+    font-family:inherit; font-weight:700;
+    padding:clamp(10px,1.6vw,18px) clamp(20px,3.2vw,36px);
+    font-size:clamp(14px,1.9vw,20px);
+    background:var(--gold); color:var(--navy-deep);
+    box-shadow:0 6px 0 #c9922a, 0 8px 14px rgba(0,0,0,.35);
+    transition:transform .12s ease, box-shadow .12s ease;
+    touch-action:manipulation;
+  }
+  .btn:active{ transform:translateY(5px); box-shadow:0 1px 0 #c9922a, 0 3px 8px rgba(0,0,0,.35); }
+  .btn.secondary{ background:var(--leaf); color:var(--white); box-shadow:0 6px 0 #297b6f, 0 8px 14px rgba(0,0,0,.35); }
+  .btn.secondary:active{ box-shadow:0 1px 0 #297b6f, 0 3px 8px rgba(0,0,0,.35); }
+  .btn:disabled{ opacity:.45; cursor:not-allowed; }
+
+  /* ---------- COVER ---------- */
+  #page-cover{ cursor:pointer; }
+  #page-cover .cover-inner{
+    display:flex; flex-direction:column; align-items:center; gap:.6em;
+  }
+  #page-cover h1{ font-size:clamp(26px,5.5vw,54px); }
+  .tap-hint{
+    margin-top:1.2em; padding:.6em 1.4em; border-radius:999px;
+    background:rgba(255,193,69,.92); color:var(--navy-deep); font-weight:800;
+    animation:pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.06);} }
+
+  /* ---------- Sound toggle ---------- */
+  #sound-toggle{
+    position:absolute; top:3%; right:3%; z-index:5;
+    width:clamp(34px,4.5vw,46px); height:clamp(34px,4.5vw,46px);
+    border-radius:50%; border:none; background:rgba(255,255,255,.85);
+    font-size:clamp(15px,2vw,20px); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  /* ---------- Progress bar ---------- */
+  #progress-bar{
+    position:absolute; top:3%; left:3%; z-index:5;
+    display:flex; gap:6px; align-items:center;
+    background:rgba(7,41,51,.55); padding:6px 12px; border-radius:999px;
+  }
+  #progress-bar .dot{
+    width:clamp(9px,1.3vw,14px); height:clamp(9px,1.3vw,14px);
+    border-radius:50%; background:rgba(255,255,255,.35);
+  }
+  #progress-bar .dot.done{ background:var(--gold); }
+  #progress-bar .dot.current{ background:var(--coral); }
+  #progress-bar span{ color:var(--cream); font-weight:700; font-size:clamp(11px,1.4vw,15px); margin-left:4px;}
+
+  #score-badge{
+    position:absolute; top:3%; left:50%; transform:translateX(-50%); z-index:5;
+    background:rgba(255,193,69,.95); color:var(--navy-deep); font-weight:800;
+    padding:6px 16px; border-radius:999px; font-size:clamp(12px,1.6vw,16px);
+  }
+
+  /* ---------- Name page ---------- */
+  .card{
+    background:var(--cream); color:var(--ink); border-radius:22px;
+    padding:clamp(18px,3vw,34px) clamp(20px,4vw,44px);
+    box-shadow:0 12px 0 rgba(0,0,0,.15);
+    max-width:88%;
+  }
+  .card h2{ color:var(--navy-deep); text-shadow:none; }
+  .card p{ color:var(--ink); }
+  #name-input{
+    margin-top:.8em; width:min(80vw,420px); max-width:100%;
+    padding:clamp(10px,1.6vw,16px); border-radius:14px; border:3px solid var(--leaf);
+    font-size:clamp(14px,1.9vw,20px); text-align:center; font-family:inherit;
+    background:#fff; color:var(--ink);
+  }
+
+  /* ---------- Instruksi ---------- */
+  .instr-list{ text-align:left; max-width:640px; }
+  .instr-list li{ margin:.5em 0; font-size:clamp(13px,1.7vw,18px); color:var(--ink); }
+
+  /* ---------- Mission generic ---------- */
+  .mission-title{
+    display:flex; flex-direction:column; align-items:center; margin-bottom:.6em;
+  }
+  .mission-box{
+    background:var(--cream); border-radius:22px; padding:clamp(14px,2.4vw,28px);
+    width:min(92%,780px); max-height:78%; overflow:auto;
+    box-shadow:0 10px 0 rgba(0,0,0,.15); color:var(--ink);
+  }
+  .feedback{
+    min-height:1.6em; font-weight:800; font-size:clamp(13px,1.8vw,18px);
+  }
+  .feedback.ok{ color:#1f8a4c; }
+  .feedback.bad{ color:var(--danger); }
+
+  .m1-number{
+    font-size:clamp(30px,5.6vw,58px); font-weight:800; color:var(--navy-deep);
+    background:#fff; border:3px dashed var(--leaf); border-radius:16px;
+    padding:.2em .6em; display:inline-block; margin:.3em 0 .6em 0;
+  }
+  .options-grid{
+    display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:.6em;
+  }
+  .opt-btn{
+    border:none; border-radius:14px; background:#fff; color:var(--ink);
+    border:2.5px solid var(--leaf); padding:.7em .5em; cursor:pointer;
+    font-family:inherit; font-weight:700; font-size:clamp(12px,1.5vw,16px);
+    transition:transform .1s ease;
+  }
+  .opt-btn:active{ transform:scale(.96); }
+  .opt-btn.correct{ background:#2ecc71; color:#fff; border-color:#27ae60; }
+  .opt-btn.wrong{ background:#e74c3c; color:#fff; border-color:#c0392b; }
+
+  /* ---------- Mission 2 : nilai tempat drag ---------- */
+  .m2-number-row{ display:flex; justify-content:center; gap:6px; margin:.4em 0 1em 0; }
+  .digit-slot{
+    width:clamp(48px,7vw,74px); height:clamp(48px,7vw,74px);
+    border-radius:14px; background:#fff; border:3px solid var(--leaf);
+    display:flex; align-items:center; justify-content:center;
+    font-size:clamp(20px,3.4vw,34px); font-weight:800; color:var(--navy-deep);
+    position:relative;
+  }
+  .digit-slot.filled{ border-color:#27ae60; background:#eafff1; }
+  .digit-slot.wrong-flash{ border-color:var(--danger); background:#ffecea; }
+  .digit-slot .place-label{
+    position:absolute; bottom:-1.6em; left:50%; transform:translateX(-50%);
+    font-size:clamp(9px,1.1vw,12px); font-weight:700; color:var(--navy); white-space:nowrap;
+  }
+  .chip-tray{
+    display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:2em;
+    min-height:60px;
+  }
+  .chip{
+    background:var(--gold); color:var(--navy-deep); font-weight:800;
+    border-radius:12px; padding:.6em .9em; cursor:grab;
+    font-size:clamp(11px,1.4vw,15px);
+    box-shadow:0 4px 0 #c9922a;
+    touch-action:none;
+    position:relative;
+  }
+  .chip.dragging{ opacity:.55; }
+  .chip.used{ visibility:hidden; }
+  #drag-ghost{
+    position:fixed; z-index:999; pointer-events:none;
+    background:var(--gold); color:var(--navy-deep); font-weight:800;
+    border-radius:12px; padding:.6em .9em; font-size:clamp(11px,1.4vw,15px);
+    box-shadow:0 8px 18px rgba(0,0,0,.35);
+    display:none; transform:translate(-50%,-50%);
+  }
+
+  /* ---------- Mission 3: urutkan ---------- */
+  .m3-pool{ display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-bottom:1em; }
+  .m3-card{
+    background:#fff; border:3px solid var(--leaf); border-radius:14px;
+    padding:.6em .9em; font-weight:800; font-size:clamp(14px,2vw,20px);
+    color:var(--navy-deep); cursor:pointer;
+  }
+  .m3-card:active{ transform:scale(.95); }
+  .m3-card.picked{ opacity:.35; pointer-events:none; }
+  .m3-slots{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+  .m3-slot{
+    width:clamp(58px,9vw,96px); height:clamp(44px,6vw,58px);
+    border:3px dashed var(--leaf); border-radius:12px;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; color:var(--navy-deep); background:#fff;
+    font-size:clamp(12px,1.7vw,18px);
+  }
+  .m3-slot.filled{ border-style:solid; background:#eafff1; border-color:#27ae60; }
+  .m3-order-hint{ font-size:clamp(11px,1.4vw,14px); color:var(--navy); margin-top:.4em; }
+
+  /* ---------- Camera pipeline ---------- */
+  #cam-pip{
+    position:absolute; bottom:3%; right:3%; z-index:6;
+    width:clamp(80px,12vw,140px); height:clamp(60px,9vw,105px);
+    border-radius:12px; overflow:hidden; border:3px solid var(--gold);
+    box-shadow:0 6px 14px rgba(0,0,0,.4); background:#000;
+    display:none;
+  }
+  #cam-pip.show{ display:block; }
+  #cam-pip video{ width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
+  #cam-pip .cam-label{
+    position:absolute; left:0; right:0; bottom:0; background:rgba(0,0,0,.55);
+    color:#fff; font-size:9px; text-align:center; padding:1px 0;
+  }
+
+  /* ---------- Hasil akhir ---------- */
+  .stars{ font-size:clamp(30px,6vw,56px); letter-spacing:6px; margin:.3em 0; }
+  .final-score{ font-size:clamp(28px,5vw,48px); font-weight:800; color:var(--gold); }
+  .dev-credit{
+    display:flex; align-items:center; gap:14px; margin-top:1em;
+    background:rgba(255,255,255,.1); border-radius:16px; padding:10px 18px;
+  }
+  #dev-photo{
+    width:clamp(46px,6vw,64px); height:clamp(46px,6vw,64px); border-radius:50%;
+    object-fit:cover; border:3px solid var(--gold); background:#fff;
+  }
+  .dev-text{ text-align:left; }
+  .dev-text b{ color:var(--cream); display:block; font-size:clamp(12px,1.6vw,16px); }
+  .dev-text span{ color:var(--cream); opacity:.85; font-size:clamp(10px,1.3vw,13px); }
+
+  .btn-row{ display:flex; gap:12px; margin-top:1.2em; flex-wrap:wrap; justify-content:center; }
+
+  @media (max-width:480px){
+    .options-grid{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div id="stage-wrap">
+  <div id="game-frame">
+
+    <button id="sound-toggle" title="Musik">🔇</button>
+    <div id="progress-bar" style="display:none;">
+      <div class="dot" data-idx="1"></div>
+      <div class="dot" data-idx="2"></div>
+      <div class="dot" data-idx="3"></div>
+      <span id="progress-label">Misi 1/3</span>
+    </div>
+    <div id="score-badge" style="display:none;">⭐ Skor: <span id="score-value">0</span></div>
+
+    <!-- ============ HALAMAN 1: COVER ============ -->
+    <section id="page-cover" class="page active bg-dim" style="background-image:url(&#39;./assets/cover.png&#39;);">
+      <div class="cover-inner">
+        <h1>Ekspedisi Bilangan</h1>
+        <p>Petualangan Bilangan Cacah sampai 100.000</p>
+        <div class="tap-hint">👆 Ketuk layar untuk memulai</div>
+      </div>
+    </section>
+
+    <!-- ============ HALAMAN 2: INPUT NAMA ============ -->
+    <section id="page-name" class="page bg-dim" style="background-image:url(&#39;./assets/bg.png&#39;);">
+      <div class="card">
+        <h2>Siapa namamu, Penjelajah?</h2>
+        <p>Tuliskan namamu untuk memulai ekspedisi.</p>
+        <input id="name-input" type="text" maxlength="20" placeholder="Tulis namamu di sini...">
+        <div class="btn-row">
+          <button class="btn" id="btn-name-next">Lanjut ➜</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ HALAMAN 3: INSTRUKSI ============ -->
+    <section id="page-instruksi" class="page bg-dim" style="background-image:url(&#39;./assets/bg.png&#39;);">
+      <div class="card">
+        <h2>Cara Bermain</h2>
+        <ul class="instr-list">
+          <li>🗺️ Kamu akan menjelajahi <b>3 misi</b> tentang bilangan cacah sampai 100.000.</li>
+          <li>👉 Ketuk atau klik jawaban / seret kartu sesuai perintah di setiap misi.</li>
+          <li>✅ Jawaban benar akan berbunyi dan menambah skor. ❌ Jawaban salah boleh dicoba lagi.</li>
+          <li>🏁 Selesaikan semua misi untuk melihat skor akhir dan bintangmu!</li>
+        </ul>
+        <div class="btn-row">
+          <button class="btn secondary" id="btn-instr-next">Mulai Ekspedisi 🚀</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MISI 1 ============ -->
+    <section id="page-misi1" class="page bg-dim" style="background-image:url(&#39;./assets/bg.png&#39;);">
+      <div id="cam-pip"><video id="cam-video" autoplay="" muted="" playsinline=""></video><div class="cam-label">Kamera Pemain</div></div>
+      <div class="mission-title">
+        <h2>Misi 1: Membaca &amp; Menulis Bilangan</h2>
+        <p>Pilih cara membaca bilangan berikut dengan tepat!</p>
+      </div>
+      <div class="mission-box" id="m1-box"></div>
+    </section>
+
+    <!-- ============ MISI 2 ============ -->
+    <section id="page-misi2" class="page bg-dim" style="background-image:url(&#39;./assets/bg.png&#39;);">
+      <div id="cam-pip2" class="cam-pip-clone"></div>
+      <div class="mission-title">
+        <h2>Misi 2: Nilai Tempat</h2>
+        <p>Seret label nilai tempat ke kotak angka yang sesuai!</p>
+      </div>
+      <div class="mission-box" id="m2-box"></div>
+    </section>
+
+    <!-- ============ MISI 3 ============ -->
+    <section id="page-misi3" class="page bg-dim" style="background-image:url(&#39;./assets/bg.png&#39;);">
+      <div class="mission-title">
+        <h2>Misi 3: Mengurutkan Bilangan</h2>
+        <p>Ketuk bilangan dari yang <b>terkecil</b> ke yang <b>terbesar</b>!</p>
+      </div>
+      <div class="mission-box" id="m3-box"></div>
+    </section>
+
+    <!-- ============ HASIL AKHIR ============ -->
+    <section id="page-hasil" class="page bg-dim" style="background-image:url(&#39;./assets/bg.png&#39;);">
+      <h1 id="hasil-judul">Ekspedisi Selesai!</h1>
+      <div class="stars" id="hasil-stars">⭐⭐⭐</div>
+      <p id="hasil-nama-p">Kerja bagus, Penjelajah!</p>
+      <div class="final-score"><span id="hasil-score">0</span> / <span id="hasil-max">100</span></div>
+      <div class="btn-row">
+        <button class="btn" id="btn-restart">Main Lagi 🔁</button>
+      </div>
+      <div class="dev-credit">
+        <img id="dev-photo" src="file:///C:/Users/hp/Downloads/assets/pengembang.png" alt="Foto Pengembang">
+        <div class="dev-text">
+          <b>Tina Nur Aeni</b>
+          <span>SDN Curug 2 · Pengembang Gim</span>
+        </div>
+      </div>
+    </section>
+
+    <div id="drag-ghost"></div>
+  </div>
+</div>
+
+<!-- ===== AUDIO ===== -->
+<audio id="audio-bg" src="./assets/musiklatar.mp3" loop="" preload="auto"></audio>
+<audio id="audio-benar" src="./assets/benar.mp3" preload="auto"></audio>
+<audio id="audio-salah" src="./assets/salah.mp3" preload="auto"></audio>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= STATE ================= */
+  var state = {
+    name:"",
+    score:0,
+    maxScore:100,
+    m1Score:0, m2Score:0, m3Score:0,
+    soundOn:true,
+    camStream:null
+  };
+
+  var frame = document.getElementById("game-frame");
+  var pages = ["page-cover","page-name","page-instruksi","page-misi1","page-misi2","page-misi3","page-hasil"];
+  var missionPages = ["page-misi1","page-misi2","page-misi3"];
+
+  /* ================= AUDIO HELPERS ================= */
+  var audioBg = document.getElementById("audio-bg");
+  var audioBenar = document.getElementById("audio-benar");
+  var audioSalah = document.getElementById("audio-salah");
+
+  function playBenar(){
+    if(!state.soundOn) return;
+    try{ audioBenar.currentTime = 0; audioBenar.play().catch(function(){}); }catch(e){}
+  }
+  function playSalah(){
+    if(!state.soundOn) return;
+    try{ audioSalah.currentTime = 0; audioSalah.play().catch(function(){}); }catch(e){}
+  }
+  function startBgMusic(){
+    if(!state.soundOn) return;
+    try{ audioBg.volume = 0.35; audioBg.play().catch(function(){}); }catch(e){}
+  }
+  document.getElementById("sound-toggle").addEventListener("click", function(){
+    state.soundOn = !state.soundOn;
+    this.textContent = state.soundOn ? "🔊" : "🔇";
+    if(state.soundOn){ startBgMusic(); } else { audioBg.pause(); window.speechSynthesis && window.speechSynthesis.cancel(); }
+  });
+
+  /* ================= SUARA PEMANDU (AI VOICE) ================= */
+  var voiceReady = false, idVoice = null;
+  function pickVoice(){
+    if(!("speechSynthesis" in window)) return;
+    var voices = window.speechSynthesis.getVoices();
+    for(var i=0;i<voices.length;i++){
+      if(voices[i].lang && voices[i].lang.toLowerCase().indexOf("id") === 0){ idVoice = voices[i]; break; }
+    }
+    voiceReady = true;
+  }
+  if("speechSynthesis" in window){
+    window.speechSynthesis.onvoiceschanged = pickVoice;
+    pickVoice();
+  }
+  function speak(text){
+    if(!state.soundOn) return;
+    if(!("speechSynthesis" in window)) return;
+    try{
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "id-ID";
+      if(idVoice) u.voice = idVoice;
+      u.rate = 0.98; u.pitch = 1.05;
+      window.speechSynthesis.speak(u);
+    }catch(e){}
+  }
+
+  /* ================= NAVIGASI HALAMAN ================= */
+  var current = "page-cover";
+  function goTo(id, voiceText){
+    var curEl = document.getElementById(current);
+    var nextEl = document.getElementById(id);
+    if(curEl === nextEl) return;
+    curEl.classList.remove("active");
+    curEl.classList.add("leaving");
+    setTimeout(function(){ curEl.classList.remove("leaving"); }, 560);
+    nextEl.classList.add("active");
+    current = id;
+
+    var showProgress = missionPages.indexOf(id) !== -1;
+    document.getElementById("progress-bar").style.display = showProgress ? "flex" : "none";
+    document.getElementById("score-badge").style.display = (showProgress || id==="page-hasil") ? "block" : "none";
+    if(showProgress) updateProgress(id);
+
+    manageCamera(id);
+
+    if(voiceText) setTimeout(function(){ speak(voiceText); }, 250);
+  }
+
+  function updateProgress(id){
+    var idx = missionPages.indexOf(id) + 1;
+    var dots = document.querySelectorAll("#progress-bar .dot");
+    dots.forEach(function(d){
+      var n = parseInt(d.getAttribute("data-idx"),10);
+      d.classList.remove("done","current");
+      if(n < idx) d.classList.add("done");
+      else if(n === idx) d.classList.add("current");
+    });
+    document.getElementById("progress-label").textContent = "Misi " + idx + "/3";
+  }
+
+  function updateScoreBadge(){
+    document.getElementById("score-value").textContent = state.score;
+  }
+
+  /* ================= KAMERA (PIPELINE PEMAIN) ================= */
+  function manageCamera(id){
+    var pip = document.getElementById("cam-pip");
+    if(id === "page-misi1"){
+      pip.classList.add("show");
+      startCamera();
+    } else {
+      pip.classList.remove("show");
+      if(id !== "page-misi2"){ stopCamera(); }
+    }
+  }
+  function startCamera(){
+    if(state.camStream) return;
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    navigator.mediaDevices.getUserMedia({ video:true, audio:false }).then(function(stream){
+      state.camStream = stream;
+      var v = document.getElementById("cam-video");
+      v.srcObject = stream;
+    }).catch(function(){
+      document.getElementById("cam-pip").classList.remove("show");
+    });
+  }
+  function stopCamera(){
+    if(state.camStream){
+      state.camStream.getTracks().forEach(function(t){ t.stop(); });
+      state.camStream = null;
+    }
+  }
+
+  /* ================= HALAMAN COVER ================= */
+  document.getElementById("page-cover").addEventListener("click", function(){
+    startBgMusic();
+    goTo("page-name", "Selamat datang di Ekspedisi Bilangan! Sebelum memulai, tuliskan namamu terlebih dahulu.");
+  });
+
+  /* ================= HALAMAN NAMA ================= */
+  document.getElementById("btn-name-next").addEventListener("click", function(e){
+    e.stopPropagation();
+    var val = document.getElementById("name-input").value.trim();
+    state.name = val.length ? val : "Penjelajah";
+    goTo("page-instruksi", "Baik, " + state.name + ". Sekarang, simak instruksi permainan berikut ini sebelum memulai misi pertama.");
+  });
+
+  /* ================= HALAMAN INSTRUKSI ================= */
+  document.getElementById("btn-instr-next").addEventListener("click", function(e){
+    e.stopPropagation();
+    goTo("page-misi1", "Misi satu, membaca dan menulis bilangan. Pilih cara membaca bilangan yang ditampilkan dengan benar.");
+    buildMission1();
+  });
+
+  /* ================================================================
+     MISI 1 : MEMBACA & MENULIS BILANGAN (pilihan ganda)
+  ================================================================= */
+  var m1Data = [
+    { num:"12.450", correct:"dua belas ribu empat ratus lima puluh",
+      opts:["dua belas ribu empat ratus lima puluh","satu ribu dua ratus empat puluh lima","dua belas ribu lima ratus empat puluh","seratus dua puluh empat ribu lima ratus"] },
+    { num:"100.000", correct:"seratus ribu",
+      opts:["sepuluh ribu","seribu ratus","seratus ribu","sepuluh ratus ribu"] },
+    { num:"76.005", correct:"tujuh puluh enam ribu lima",
+      opts:["tujuh ribu enam ratus lima","tujuh puluh enam ribu lima","tujuh puluh enam ribu lima puluh","tujuh ratus enam puluh lima"] }
+  ];
+  var m1Index = 0;
+
+  function shuffle(arr){
+    var a = arr.slice();
+    for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+    return a;
+  }
+
+  function buildMission1(){
+    m1Index = 0; state.m1Score = 0;
+    renderM1Question();
+  }
+
+  function renderM1Question(){
+    var box = document.getElementById("m1-box");
+    if(m1Index >= m1Data.length){
+      box.innerHTML =
+        '<h3>Misi 1 Selesai! 🎉</h3>' +
+        '<p>Skor Misi 1: ' + state.m1Score + ' / 30</p>' +
+        '<div class="btn-row"><button class="btn secondary" id="m1-lanjut">Lanjut ke Misi 2 ➜</button></div>';
+      document.getElementById("m1-lanjut").addEventListener("click", function(e){
+        e.stopPropagation();
+        goTo("page-misi2", "Misi dua, nilai tempat. Seret label nilai tempat ke kotak angka yang sesuai.");
+        buildMission2();
+      });
+      speak("Kerja bagus! Misi satu selesai dengan skor " + state.m1Score + " dari 30.");
+      return;
+    }
+    var q = m1Data[m1Index];
+    var opts = shuffle(q.opts);
+    var html = '<p>Soal ' + (m1Index+1) + ' dari ' + m1Data.length + '</p>';
+    html += '<div class="m1-number">' + q.num + '</div>';
+    html += '<div class="options-grid">';
+    opts.forEach(function(o){
+      html += '<button class="opt-btn" data-val="' + o.replace(/"/g,'&quot;') + '">' + o + '</button>';
+    });
+    html += '</div><div class="feedback" id="m1-feedback"></div>';
+    box.innerHTML = html;
+
+    speak("Bagaimana cara membaca bilangan " + q.num.replace(/\./g,"") + "?");
+
+    var buttons = box.querySelectorAll(".opt-btn");
+    var answered = false;
+    buttons.forEach(function(btn){
+      btn.addEventListener("click", function(e){
+        e.stopPropagation();
+        if(answered) return;
+        var val = btn.getAttribute("data-val");
+        var fb = document.getElementById("m1-feedback");
+        if(val === q.correct){
+          answered = true;
+          btn.classList.add("correct");
+          fb.textContent = "Benar sekali! 🎉";
+          fb.className = "feedback ok";
+          playBenar();
+          state.m1Score += 10; state.score += 10; updateScoreBadge();
+          setTimeout(function(){ m1Index++; renderM1Question(); }, 1000);
+        } else {
+          btn.classList.add("wrong");
+          fb.textContent = "Belum tepat, coba lagi ya!";
+          fb.className = "feedback bad";
+          playSalah();
+          btn.disabled = true;
+        }
+      });
+    });
+  }
+
+  /* ================================================================
+     MISI 2 : NILAI TEMPAT (drag & drop label ke kotak digit)
+  ================================================================= */
+  var m2Number = "84.362";
+  var m2Digits = [
+    { digit:"8", place:"puluh-ribuan", label:"Puluh Ribuan" },
+    { digit:"4", place:"ribuan", label:"Ribuan" },
+    { digit:"3", place:"ratusan", label:"Ratusan" },
+    { digit:"6", place:"puluhan", label:"Puluhan" },
+    { digit:"2", place:"satuan", label:"Satuan" }
+  ];
+  var m2MatchedCount = 0;
+
+  function buildMission2(){
+    m2MatchedCount = 0; state.m2Score = 0;
+    var box = document.getElementById("m2-box");
+    var html = '<p>Cocokkan nilai tempat untuk bilangan:</p>';
+    html += '<div class="m2-number-row">';
+    m2Digits.forEach(function(d){
+      html += '<div class="digit-slot" data-place="' + d.place + '">' + d.digit + '<span class="place-label"></span></div>';
+    });
+    html += '</div>';
+    html += '<div class="feedback" id="m2-feedback">&nbsp;</div>';
+    html += '<div class="chip-tray" id="m2-tray"></div>';
+    box.innerHTML = html;
+
+    var chips = shuffle(m2Digits);
+    var tray = document.getElementById("m2-tray");
+    chips.forEach(function(c, i){
+      var chip = document.createElement("div");
+      chip.className = "chip";
+      chip.setAttribute("data-place", c.place);
+      chip.setAttribute("data-id", "chip"+i);
+      chip.textContent = c.label;
+      tray.appendChild(chip);
+      attachDrag(chip);
+    });
+
+    speak("Bilangan delapan puluh empat ribu tiga ratus enam puluh dua. Seret label nilai tempat ke kotak digit yang sesuai.");
+  }
+
+  var ghost = document.getElementById("drag-ghost");
+  var dragState = null;
+
+  function attachDrag(chip){
+    chip.addEventListener("pointerdown", function(e){
+      e.preventDefault();
+      if(chip.classList.contains("used")) return;
+      dragState = { chip:chip, place:chip.getAttribute("data-place") };
+      chip.classList.add("dragging");
+      ghost.textContent = chip.textContent;
+      ghost.style.display = "block";
+      moveGhost(e.clientX, e.clientY);
+      document.addEventListener("pointermove", onDragMove);
+      document.addEventListener("pointerup", onDragEnd);
+    });
+  }
+  function moveGhost(x,y){
+    ghost.style.left = x + "px";
+    ghost.style.top = y + "px";
+  }
+  function onDragMove(e){
+    if(!dragState) return;
+    moveGhost(e.clientX, e.clientY);
+  }
+  function onDragEnd(e){
+    if(!dragState) return;
+    document.removeEventListener("pointermove", onDragMove);
+    document.removeEventListener("pointerup", onDragEnd);
+    ghost.style.display = "none";
+    dragState.chip.classList.remove("dragging");
+
+    var el = document.elementFromPoint(e.clientX, e.clientY);
+    var slot = el ? el.closest(".digit-slot") : null;
+    var fb = document.getElementById("m2-feedback");
+
+    if(slot){
+      if(slot.classList.contains("filled")){
+        dragState = null; return;
+      }
+      if(slot.getAttribute("data-place") === dragState.place){
+        slot.classList.add("filled");
+        slot.querySelector(".place-label").textContent =
+          m2Digits.find(function(d){ return d.place === dragState.place; }).label;
+        dragState.chip.classList.add("used");
+        playBenar();
+        fb.textContent = "Tepat sekali!";
+        fb.className = "feedback ok";
+        state.m2Score += 6; state.score += 6; updateScoreBadge();
+        m2MatchedCount++;
+        if(m2MatchedCount >= m2Digits.length){
+          setTimeout(finishMission2, 800);
+        }
+      } else {
+        slot.classList.add("wrong-flash");
+        playSalah();
+        fb.textContent = "Belum pas, coba kotak yang lain!";
+        fb.className = "feedback bad";
+        setTimeout(function(){ slot.classList.remove("wrong-flash"); }, 500);
+      }
+    }
+    dragState = null;
+  }
+
+  function finishMission2(){
+    var box = document.getElementById("m2-box");
+    box.innerHTML =
+      '<h3>Misi 2 Selesai! 🎉</h3>' +
+      '<p>Skor Misi 2: ' + state.m2Score + ' / 30</p>' +
+      '<div class="btn-row"><button class="btn secondary" id="m2-lanjut">Lanjut ke Misi 3 ➜</button></div>';
+    document.getElementById("m2-lanjut").addEventListener("click", function(e){
+      e.stopPropagation();
+      goTo("page-misi3", "Misi tiga, mengurutkan bilangan. Ketuk bilangan dari yang terkecil sampai yang terbesar.");
+      buildMission3();
+    });
+    speak("Hebat! Misi dua selesai dengan skor " + state.m2Score + " dari 30.");
+  }
+
+  /* ================================================================
+     MISI 3 : MENGURUTKAN BILANGAN (tap berurutan)
+  ================================================================= */
+  var m3Numbers = [53200, 5320, 32500, 23500, 50230];
+  var m3Sorted = [];
+  var m3Filled = [];
+
+  function buildMission3(){
+    state.m3Score = 0;
+    m3Sorted = m3Numbers.slice().sort(function(a,b){ return a-b; });
+    m3Filled = [];
+    var pool = shuffle(m3Numbers);
+
+    var box = document.getElementById("m3-box");
+    var html = '<div class="m3-slots" id="m3-slots">';
+    m3Sorted.forEach(function(n,i){
+      html += '<div class="m3-slot" data-idx="' + i + '">?</div>';
+    });
+    html += '</div>';
+    html += '<p class="m3-order-hint">Ketuk kartu di bawah sesuai urutan dari terkecil ke terbesar</p>';
+    html += '<div class="feedback" id="m3-feedback">&nbsp;</div>';
+    html += '<div class="m3-pool" id="m3-pool"></div>';
+    box.innerHTML = html;
+
+    var poolEl = document.getElementById("m3-pool");
+    pool.forEach(function(n){
+      var card = document.createElement("div");
+      card.className = "m3-card";
+      card.setAttribute("data-num", n);
+      card.textContent = n.toLocaleString("id-ID");
+      poolEl.appendChild(card);
+      card.addEventListener("click", function(e){
+        e.stopPropagation();
+        handleM3Pick(card, n);
+      });
+    });
+
+    speak("Ketuk kartu bilangan mulai dari yang paling kecil sampai yang paling besar.");
+  }
+
+  function handleM3Pick(card, n){
+    var fb = document.getElementById("m3-feedback");
+    var expected = m3Sorted[m3Filled.length];
+    if(n === expected){
+      card.classList.add("picked");
+      m3Filled.push(n);
+      var slot = document.querySelector('.m3-slot[data-idx="' + (m3Filled.length-1) + '"]');
+      slot.textContent = n.toLocaleString("id-ID");
+      slot.classList.add("filled");
+      playBenar();
+      fb.textContent = "Benar! Lanjutkan.";
+      fb.className = "feedback ok";
+      state.m3Score += 6; state.score += 6; updateScoreBadge();
+      if(m3Filled.length >= m3Sorted.length){
+        setTimeout(finishMission3, 900);
+      }
+    } else {
+      playSalah();
+      fb.textContent = "Belum urut, coba cari angka yang lebih kecil dulu!";
+      fb.className = "feedback bad";
+    }
+  }
+
+  function finishMission3(){
+    var box = document.getElementById("m3-box");
+    box.innerHTML =
+      '<h3>Misi 3 Selesai! 🎉</h3>' +
+      '<p>Skor Misi 3: ' + state.m3Score + ' / 30</p>' +
+      '<div class="btn-row"><button class="btn secondary" id="m3-lanjut">Lihat Hasil Akhir 🏁</button></div>';
+    document.getElementById("m3-lanjut").addEventListener("click", function(e){
+      e.stopPropagation();
+      showHasil();
+    });
+    speak("Luar biasa! Misi tiga selesai dengan skor " + state.m3Score + " dari 30.");
+  }
+
+  /* ================================================================
+     HASIL AKHIR
+  ================================================================= */
+  function showHasil(){
+    var bonus = 10;
+    var total = Math.min(state.score + bonus, state.maxScore);
+    state.score = total;
+    updateScoreBadge();
+
+    var pct = total / state.maxScore;
+    var starCount = pct >= 0.85 ? 3 : (pct >= 0.6 ? 2 : 1);
+    var starsHtml = "";
+    for(var i=0;i<3;i++){ starsHtml += (i < starCount) ? "⭐" : "☆"; }
+
+    document.getElementById("hasil-stars").textContent = starsHtml;
+    document.getElementById("hasil-score").textContent = total;
+    document.getElementById("hasil-nama-p").textContent =
+      "Kerja hebat, " + state.name + "! Kamu berhasil menyelesaikan Ekspedisi Bilangan.";
+
+    goTo("page-hasil", "Selamat, " + state.name + "! Kamu berhasil menyelesaikan seluruh misi dengan skor total " + total + " dari seratus. Sampai jumpa di ekspedisi berikutnya!");
+
+    // fallback foto pengembang jika ekstensi berbeda
+    var img = document.getElementById("dev-photo");
+    var tried = 0; var exts = ["png","jpg","jpeg"];
+    img.onerror = function(){
+      tried++;
+      if(tried < exts.length){ img.src = "./assets/pengembang." + exts[tried]; }
+      else { img.style.display = "none"; }
+    };
+  }
+
+  /* ================================================================
+     RESTART
+  ================================================================= */
+  document.getElementById("btn-restart").addEventListener("click", function(e){
+    e.stopPropagation();
+    state.score = 0; state.m1Score = 0; state.m2Score = 0; state.m3Score = 0;
+    updateScoreBadge();
+    document.getElementById("name-input").value = "";
+    stopCamera();
+    goTo("page-cover", null);
+  });
+
+  /* init */
+  updateScoreBadge();
+})();
+</script>
+
+
+</body></html>
